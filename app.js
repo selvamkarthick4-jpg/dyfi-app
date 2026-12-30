@@ -4,12 +4,12 @@ const POSITIONS=["கிளை தலைவர்","கிளை செயலா
 /* ---------- committees: district (36) + intermediate (19) ---------- */
 const seq=(label,n)=>Array.from({length:n},(_,i)=>label+" "+(i+1));
 const COMMITTEES={
-  district:{collection:"district_committees",title:"மாவட்டக் குழு பதிவு",short:"மாவட்டக் குழு",nameLabel:"மாவட்டக் குழு பெயர்",
+  district:{collection:"district_committees",title:"மாவட்டக்குழுக்கள்",short:"மாவட்டக்குழு",nameLabel:"மாவட்டக் குழு பெயர்",
     positions:["மாவட்டத் தலைவர்","மாவட்ட செயலாளர்","மாவட்ட பொருளாளர்",
       ...seq("மாவட்ட துணைத் தலைவர்",3),...seq("மாவட்ட துணைச் செயலாளர்",3),
       ...seq("செயற்குழு உறுப்பினர்",7),...seq("மாவட்டக் குழு உறுப்பினர்",20)]},
-  intermediate:{collection:"intermediate_committees",title:"இடைக்கமிட்டி பதிவு",short:"இடைக்கமிட்டி",nameLabel:"இடைக்கமிட்டி பெயர்",
-    positions:["இடைக்கமிட்டி தலைவர்","இடைக்கமிட்டி செயலாளர்","இடைக்கமிட்டி பொருளாளர்",
+  intermediate:{collection:"intermediate_committees",title:"பகுதி குழுக்கள்",short:"பகுதி குழு",nameLabel:"பகுதி குழு பெயர்",
+    positions:["பகுதி குழு தலைவர்","பகுதி குழு செயலாளர்","பகுதி குழு பொருளாளர்",
       ...seq("துணைத் தலைவர்",3),...seq("துணைச் செயலாளர்",3),
       ...seq("கமிட்டி உறுப்பினர்",10)]}};
 const cfg=window.DYFI_CONFIG||{};
@@ -87,7 +87,7 @@ function demoSeed(){
          ...(i===0?m("மாதிரி மாவட்டத் தலைவர்","9000000101","34","ஆண்","வேலை"):{}) ,
          ...(i===1?m("மாதிரி மாவட்ட செயலாளர்","9000000102","32","பெண்","வேலை"):{})}))}],
     intermediate_committees:[
-      {id:"ic1",district:"தென்சென்னை",committee_name:"அடையாறு இடைக்கமிட்டி (DEMO)",formed_date:"2026-12-05",
+      {id:"ic1",district:"தென்சென்னை",committee_name:"அடையாறு பகுதி குழு (DEMO)",formed_date:"2026-12-05",
        members:COMMITTEES.intermediate.positions.map((position,i)=>({...blank(),position,
          ...(i===0?m("மாதிரி தலைவர்","9000000201","30","ஆண்","வேலை"):{}) ,
          ...(i===1?m("மாதிரி செயலாளர்","9000000202","28","பெண்","வேலை"):{})}))}]};
@@ -189,7 +189,7 @@ async function loadUsers(){
 }
 
 /* ---------- views ---------- */
-function show(id){["login","list","detail","form","users","pass","committee-list","committee-detail","committee-form"].forEach(v=>$("#view-"+v).hidden=v!==id);
+function show(id){["login","list","detail","form","users","pass","committee-list","committee-detail","committee-form","membership"].forEach(v=>$("#view-"+v).hidden=v!==id);
   $("#tabs").hidden=!me||id==="login";
   $("#userbox").hidden=!me;if(me){$("#who").textContent=me.username+" · "+roleLabel(me.role)+(me.district?" · "+me.district:"");
   $("#btn-users").hidden=me.role!=="admin";$("#btn-add").hidden=!canEdit();}}
@@ -287,10 +287,46 @@ function renderForm(b,reconduct){
     b.area_committee=$("#f-area").value.trim();b.branch_name=$("#f-name").value.trim();
     try{await saveBranch(b);renderList();show("list");}catch(err){$("#f-msg").textContent=err.message;}};
 }
+const MEMBERSHIP=[["அரியலூர்","Ariyalur",21000],["செங்கல்பட்டு","Chengalpattu",36000],["வட சென்னை","Chennai North",32000],["மத்திய சென்னை","Chennai Central",28500],["தென் சென்னை","Chennai South",31000],["கோயம்புத்தூர்","Coimbatore",78900],["கடலூர்","Cuddalore",38000],["தர்மபுரி","Dharmapuri",34500],["திண்டுக்கல்","Dindigul",44000],["ஈரோடு","Erode",37000],["கள்ளக்குறிச்சி","Kallakurichi",31000],["காஞ்சிபுரம்","Kancheepuram",33000],["கன்னியாகுமரி","Kanniyakumari",39000],["கரூர்","Karur",25000],["கிருஷ்ணகிரி","Krishnagiri",32000],["மதுரை மாநகரம்","Madurai",42000],["மதுரை புறநகர்","Madurai Suburban",35000],["மயிலாடுதுறை","Mayiladuthurai",22500],["நாகப்பட்டினம்","Nagapattinam",29000],["நாமக்கல்","Namakkal",29500],["நீலகிரி","Nilgiris",18000],["பெரம்பலூர்","Perambalur",19500],["புதுக்கோட்டை","Pudukkottai",33500],["ராமநாதபுரம்","Ramanathapuram",28000],["ராணிப்பேட்டை","Ranipet",25500],["சேலம்","Salem",61200],["சிவகங்கை","Sivaganga",27500],["தென்காசி","Tenkasi",28000],["தஞ்சாவூர்","Thanjavur",48500],["தேனி","Theni",26000],["தூத்துக்குடி","Thoothukudi",41000],["திருச்சி","Tiruchirappalli",65100],["திருநெல்வேலி","Tirunelveli",54300],["திருப்பத்தூர்","Tirupathur",24000],["திருப்பூர்","Tiruppur",46000],["திருவள்ளூர்","Tiruvallur",31500],["திருவண்ணாமலை","Tiruvannamalai",39000],["திருவாரூர்","Tiruvarur",31000],["வேலூர்","Vellore",52100],["விழுப்புரம்","Viluppuram",40500],["விருதுநகர்","Virudhunagar",34000]];
+
+/* ---------- membership: district-wise list (from TnDyfi file) + form ---------- */
+function renderMembership(){
+  setActiveTab("membership");
+  const total=MEMBERSHIP.reduce((s,d)=>s+d[2],0);
+  $("#view-membership").innerHTML=`
+   <div class="row between"><h1>உறுப்பினர் பதிவு</h1></div>
+   <p class="sub">மாவட்ட வாரியாக உறுப்பினர் பட்டியல் · ${MEMBERSHIP.length} மாவட்டங்கள் · மொத்தம் <b>${total.toLocaleString("en-IN")}</b> உறுப்பினர்கள்</p>
+   <div class="toolbar card neo"><input id="mq" type="search" placeholder="தேடுக: மாவட்டம்"></div>
+   <div id="m-list" class="grid"></div>
+   <form id="member-form" class="card glass" style="margin-top:16px">
+     <h2>புதிய உறுப்பினர் பதிவு</h2>
+     <label>பெயர்<input id="mf-name" required></label>
+     <label>Mobile<input id="mf-mobile" required inputmode="tel"></label>
+     <label>மாவட்டம்<select id="mf-district">${DISTRICTS.map(d=>`<option>${d[0]}</option>`).join("")}</select></label>
+     <label>வயது<input id="mf-age" type="number" min="10" max="60"></label>
+     <button class="btn primary big">பதிவு செய்</button>
+     <p class="err" id="mf-msg" role="alert"></p>
+   </form>`;
+  show("membership");
+  const draw=()=>{const q=$("#mq").value.trim().toLowerCase();
+    const list=MEMBERSHIP.filter(d=>!q||d[0].includes(q)||d[1].toLowerCase().includes(q));
+    $("#m-list").innerHTML=list.map(d=>`<article class="card neo branch"><span class="chip">${esc(d[1])}</span>
+      <h3>${esc(d[0])}</h3><div>உறுப்பினர்கள்: <b>${d[2].toLocaleString("en-IN")}</b></div></article>`).join("")
+      ||'<p class="empty">மாவட்டம் இல்லை.</p>';};
+  $("#mq").oninput=draw;draw();
+  $("#member-form").onsubmit=async e=>{e.preventDefault();
+    const row={name:$("#mf-name").value.trim(),mobile:$("#mf-mobile").value.trim(),
+      district:$("#mf-district").value,age:$("#mf-age").value||"",created_at:new Date().toISOString()};
+    try{
+      if(DEMO){const d=demoLoad();d.members=d.members||[];d.members.push(row);demoSave(d);}
+      else await db.collection("members").add(row);
+      $("#mf-msg").textContent="நன்றி தோழர்! உறுப்பினர் பதிவு சேமிக்கப்பட்டது ✓";e.target.reset();
+    }catch(err){$("#mf-msg").textContent="சேமிக்க முடியவில்லை: "+err.message;}};
+}
 /* ---------- committee views ---------- */
 const filledCount=c=>(c.members||[]).filter(m=>m&&m.name).length;
 function setActiveTab(tab){currentTab=tab;document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
-function goTab(tab){if(tab==="branches"){setActiveTab("branches");renderList();show("list");}else renderCommitteeList(tab);}
+function goTab(tab){if(tab==="membership"){renderMembership();}else if(tab==="branches"){setActiveTab("branches");renderList();show("list");}else renderCommitteeList(tab);}
 function renderCommitteeList(type){
   const cfgC=COMMITTEES[type];setActiveTab(type);
   $("#view-committee-list").innerHTML=`
