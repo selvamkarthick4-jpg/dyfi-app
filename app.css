@@ -33,3 +33,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:9px 8px
 .empty{text-align:center;color:var(--muted);padding:30px}
 footer{text-align:center;color:var(--muted);padding:20px;font-size:.9rem}
 details{margin:10px 0}summary{cursor:pointer;font-weight:750}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tabs .tab{flex:1 1 auto;padding:12px 10px}
+.tabs .tab.active{background:linear-gradient(135deg,var(--red),var(--red-d));color:#fff}

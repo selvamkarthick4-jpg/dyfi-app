@@ -1,6 +1,17 @@
 "use strict";
 const DISTRICTS=[["வடசென்னை","north-chennai"],["மத்தியசென்னை","central-chennai"],["தென்சென்னை","south-chennai"],["திருவள்ளூர்","tiruvallur"],["காஞ்சிபுரம்","kanchipuram"],["செங்கல்பட்டு","chengalpattu"],["வேலூர்","vellore"],["இராணிப்பேட்டை","ranipet"],["விழுப்புரம்","villupuram"],["கள்ளக்குறிச்சி","kallakurichi"],["திருவண்ணாமலை","tiruvannamalai"],["கடலூர்","cuddalore"],["நாகப்பட்டினம்","nagapattinam"],["மயிலாடுதுறை","mayiladuthurai"],["திருவாரூர்","tiruvarur"],["தஞ்சாவூர்","thanjavur"],["பெரம்பலூர்","perambalur"],["அரியலூர்","ariyalur"],["கரூர்","karur"],["திருச்சி மாநகர்","trichy-city"],["திருச்சி புறநகர்","trichy-rural"],["புதுக்கோட்டை","pudukkottai"],["சிவகங்கை","sivaganga"],["இராமநாதபுரம்","ramanathapuram"],["தூத்துக்குடி","thoothukudi"],["கன்னியாகுமரி","kanniyakumari"],["திருநெல்வேலி","tirunelveli"],["தென்காசி","tenkasi"],["விருதுநகர்","virudhunagar"],["மதுரை புறநகர்","madurai-rural"],["மதுரை மாநகர்","madurai-city"],["தேனி","theni"],["திண்டுக்கல்","dindigul"],["ஈரோடு","erode"],["கோவை","coimbatore"],["திருப்பூர்","tiruppur"],["நீலகிரி","nilgiris"],["நாமக்கல்","namakkal"],["சேலம்","salem"],["தருமபுரி","dharmapuri"],["கிருஷ்ணகிரி","krishnagiri"]];
 const POSITIONS=["கிளை தலைவர்","கிளை செயலாளர்","துணைத் தலைவர் 1","துணைத் தலைவர் 2","துணைச் செயலாளர் 1","துணைச் செயலாளர் 2","உறுப்பினர் 1","உறுப்பினர் 2","உறுப்பினர் 3","உறுப்பினர் 4","உறுப்பினர் 5","உறுப்பினர் 6","கிளை நடத்திய மாவட்டக் குழு உறுப்பினர்"];
+/* ---------- committees: district (36) + intermediate (19) ---------- */
+const seq=(label,n)=>Array.from({length:n},(_,i)=>label+" "+(i+1));
+const COMMITTEES={
+  district:{collection:"district_committees",title:"மாவட்டக் குழு பதிவு",short:"மாவட்டக் குழு",nameLabel:"மாவட்டக் குழு பெயர்",
+    positions:["மாவட்டத் தலைவர்","மாவட்ட செயலாளர்","மாவட்ட பொருளாளர்",
+      ...seq("மாவட்ட துணைத் தலைவர்",3),...seq("மாவட்ட துணைச் செயலாளர்",3),
+      ...seq("செயற்குழு உறுப்பினர்",7),...seq("மாவட்டக் குழு உறுப்பினர்",20)]},
+  intermediate:{collection:"intermediate_committees",title:"இடைக்கமிட்டி பதிவு",short:"இடைக்கமிட்டி",nameLabel:"இடைக்கமிட்டி பெயர்",
+    positions:["இடைக்கமிட்டி தலைவர்","இடைக்கமிட்டி செயலாளர்","இடைக்கமிட்டி பொருளாளர்",
+      ...seq("துணைத் தலைவர்",3),...seq("துணைச் செயலாளர்",3),
+      ...seq("கமிட்டி உறுப்பினர்",10)]}};
 const cfg=window.DYFI_CONFIG||{};
 const FB=cfg.FIREBASE_CONFIG||{};
 const DEMO=!(FB.apiKey&&FB.projectId&&window.firebase);
@@ -9,6 +20,7 @@ if(!DEMO){firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore(
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me=null,branches=[],users=[];
+let committees={district:[],intermediate:[]},committeeErr={};
 const ROLE_LABELS={admin:"நிர்வாகி (Admin)",president:"மாவட்ட தலைவர்",secretary:"மாவட்ட செயலாளர்","state-leader":"மாநில தலைவர்","state-committee":"மாநிலக் குழு உறுப்பினர்",other:"மற்றவர்"};
 const roleLabel=r=>ROLE_LABELS[r]||r;
 const VIEW_ALL=["admin","state-leader","state-committee","other"];
@@ -16,6 +28,10 @@ const canViewAll=()=>!!me&&VIEW_ALL.includes(me.role);
 const canEdit=()=>!!me&&["admin","state-leader","president","secretary"].includes(me.role);
 const readOnly=()=>!!me&&["state-committee","other"].includes(me.role);
 const canEditDistrict=d=>!!me&&(me.role==="admin"||me.role==="state-leader"||((me.role==="president"||me.role==="secretary")&&me.district===d));
+/* Committees: admin full edit/delete; district president/secretary fill/edit
+   OWN district only (no delete); state leaders/committee/other view only. */
+const canEditCommittee=d=>!!me&&(me.role==="admin"||((me.role==="president"||me.role==="secretary")&&me.district===d));
+const canCreateCommittee=()=>!!me&&["admin","president","secretary"].includes(me.role);
 /* ---------- automated unit number: TN<district code> <seq> ---------- */
 const districtCode=d=>{const i=DISTRICTS.findIndex(x=>x[0]===d);return i<0?0:i+1;};
 const formatUnitNo=(district,seq)=>"TN"+String(districtCode(district)).padStart(2,"0")+" "+String(seq).padStart(4,"0");
@@ -45,24 +61,36 @@ function parseMeetingDates(text){
 /* ---------- demo store ---------- */
 const store=(()=>{try{localStorage.setItem("__t","1");localStorage.removeItem("__t");return localStorage}catch(e){const m={};return{getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}}})();
 function demoSeed(){
-  if(store.getItem("dyfi_demo_v4"))return;
+  if(store.getItem("dyfi_demo_v4")){const d=demoLoad();let changed=false;
+    for(const k of Object.keys(COMMITTEES))if(!Array.isArray(d[k+"_committees"])){d[k+"_committees"]=[];changed=true;}
+    if(changed)demoSave(d);return;}
   const m=(name,mobile,age,gender,occ)=>({name,mobile,age,gender,occupation:occ,voter_id:"",aadhaar:"",blood_group:"",note:""});
   const blank=()=>({name:"",mobile:"",age:"",gender:"",occupation:"",voter_id:"",aadhaar:"",blood_group:"",note:""});
   const term=(date,list)=>({date,members:POSITIONS.map((_,i)=>list[i]||blank())});
   const data={
     users:[
-      {username:"admin",password:"",role:"admin",district:"",active:true},
-      {username:"south-chennai-secretary",password:"",role:"secretary",district:"தென்சென்னை",active:true},
-      {username:"madurai-city-president",password:"",role:"president",district:"மதுரை மாநகர்",active:true},
-      {username:"state-leader-1",password:"",role:"state-leader",district:"",active:true},
-      {username:"state-committee-1",password:"",role:"state-committee",district:"",active:true},
-      {username:"other-1",password:"",role:"other",district:"",active:true}],
+      {username:"admin",password:"admin123",role:"admin",district:"",active:true},
+      {username:"south-chennai-secretary",password:"demo123",role:"secretary",district:"தென்சென்னை",active:true},
+      {username:"madurai-city-president",password:"demo123",role:"president",district:"மதுரை மாநகர்",active:true},
+      {username:"state-leader-1",password:"demo123",role:"state-leader",district:"",active:true},
+      {username:"state-committee-1",password:"demo123",role:"state-committee",district:"",active:true},
+      {username:"other-1",password:"demo123",role:"other",district:"",active:true}],
     branches:[
       {id:"d1",district:"தென்சென்னை",branch_no:"TN03 0001",meeting_dates:["2026-12-20","2026-11-15"],area_committee:"அடையாறு பகுதிக்குழு",branch_name:"அடையாறு கிளை (DEMO)",
        terms:[term("2025-12-10",[m("மாதிரி தலைவர்","9000000001","28","ஆண்","வேலை"),m("மாதிரி செயலாளர்","9000000002","26","பெண்","மாணவி")]),
               term("2026-12-10",[m("புதிய தலைவர்","9000000003","30","ஆண்","வேலை"),m("மாதிரி செயலாளர்","9000000002","27","பெண்","வேலை")])]},
       {id:"d2",district:"மதுரை மாநகர்",branch_no:"TN31 0001",meeting_dates:["2026-12-05"],area_committee:"மைய பகுதிக்குழு",branch_name:"மதுரை மைய கிளை (DEMO)",
-       terms:[term("2026-11-20",[m("மாதிரி தலைவர்","9000000011","29","ஆண்","வேலை"),m("மாதிரி செயலாளர்","9000000012","25","ஆண்","மாணவர்")])]}]};
+       terms:[term("2026-11-20",[m("மாதிரி தலைவர்","9000000011","29","ஆண்","வேலை"),m("மாதிரி செயலாளர்","9000000012","25","ஆண்","மாணவர்")])]}],
+    district_committees:[
+      {id:"dc1",district:"தென்சென்னை",committee_name:"தென்சென்னை மாவட்டக் குழு (DEMO)",formed_date:"2026-12-01",
+       members:COMMITTEES.district.positions.map((position,i)=>({...blank(),position,
+         ...(i===0?m("மாதிரி மாவட்டத் தலைவர்","9000000101","34","ஆண்","வேலை"):{}) ,
+         ...(i===1?m("மாதிரி மாவட்ட செயலாளர்","9000000102","32","பெண்","வேலை"):{})}))}],
+    intermediate_committees:[
+      {id:"ic1",district:"தென்சென்னை",committee_name:"அடையாறு இடைக்கமிட்டி (DEMO)",formed_date:"2026-12-05",
+       members:COMMITTEES.intermediate.positions.map((position,i)=>({...blank(),position,
+         ...(i===0?m("மாதிரி தலைவர்","9000000201","30","ஆண்","வேலை"):{}) ,
+         ...(i===1?m("மாதிரி செயலாளர்","9000000202","28","பெண்","வேலை"):{})}))}]};
   store.setItem("dyfi_demo_v4",JSON.stringify(data));
 }
 const demoLoad=()=>JSON.parse(store.getItem("dyfi_demo_v4"));
@@ -121,6 +149,39 @@ async function deleteBranch(id){
   else await db.collection("branches").doc(id).delete();
   await loadBranches();
 }
+async function loadCommittees(type){
+  const key=type+"_committees";
+  try{
+    if(DEMO){demoSeed();committees[type]=(demoLoad()[key]||[]).slice();
+      if(!canViewAll())committees[type]=committees[type].filter(c=>c.district===me.district);}
+    else{let q=db.collection(COMMITTEES[type].collection);
+      if(!canViewAll())q=q.where("district","==",me.district);
+      const snap=await q.get();
+      committees[type]=snap.docs.map(d=>({id:d.id,...d.data()}));}
+    committees[type].sort((a,b)=>a.district.localeCompare(b.district,"ta")||String(a.committee_name).localeCompare(String(b.committee_name),"ta"));
+    committeeErr[type]="";
+  }catch(e){committees[type]=[];committeeErr[type]="தரவு ஏற்ற முடியவில்லை — புதிய Firestore rules publish ஆகியுள்ளதா என Admin-இடம் கேட்கவும்.";}
+}
+async function saveCommittee(type,c){
+  if(!canEditCommittee(c.district))throw new Error("இந்த மாவட்டக் குழுவை திருத்த அனுமதி இல்லை (மாநில தலைவர்கள் பார்க்க மட்டும்)");
+  if(type==="district"){
+    const dup=committees.district.find(x=>String(x.id)!==String(c.id)&&x.district===c.district);
+    if(dup)throw new Error("இந்த மாவட்டத்திற்கு ஏற்கனவே ஒரு மாவட்டக் குழு பதிவு உள்ளது — அதையே திருத்தவும்");}
+  const key=type+"_committees";
+  if(DEMO){const d=demoLoad();d[key]=d[key]||[];const i=d[key].findIndex(x=>String(x.id)===String(c.id));
+    if(i>=0)d[key][i]=c;else d[key].push(c);demoSave(d);}
+  else{const row={district:c.district,committee_name:c.committee_name,formed_date:c.formed_date,members:c.members,updated_at:new Date().toISOString()};
+    if(c.id&&!String(c.id).startsWith("new"))await db.collection(COMMITTEES[type].collection).doc(c.id).set(row,{merge:true});
+    else await db.collection(COMMITTEES[type].collection).add(row);}
+  await loadCommittees(type);
+}
+async function deleteCommittee(type,id){
+  if(me.role!=="admin")throw new Error("Admin மட்டும் நீக்க முடியும்");
+  const key=type+"_committees";
+  if(DEMO){const d=demoLoad();d[key]=(d[key]||[]).filter(x=>String(x.id)!==String(id));demoSave(d);}
+  else await db.collection(COMMITTEES[type].collection).doc(id).delete();
+  await loadCommittees(type);
+}
 async function loadUsers(){
   if(DEMO)users=demoLoad().users;
   else{const snap=await db.collection("profiles").get();
@@ -128,7 +189,8 @@ async function loadUsers(){
 }
 
 /* ---------- views ---------- */
-function show(id){["login","list","detail","form","users","pass"].forEach(v=>$("#view-"+v).hidden=v!==id);
+function show(id){["login","list","detail","form","users","pass","committee-list","committee-detail","committee-form"].forEach(v=>$("#view-"+v).hidden=v!==id);
+  $("#tabs").hidden=!me||id==="login";
   $("#userbox").hidden=!me;if(me){$("#who").textContent=me.username+" · "+roleLabel(me.role)+(me.district?" · "+me.district:"");
   $("#btn-users").hidden=me.role!=="admin";$("#btn-add").hidden=!canEdit();}}
 const cur=b=>b.terms[b.terms.length-1];
@@ -144,10 +206,10 @@ function renderList(){
     <div>தலைவர்: <b>${esc(t.members[0].name||"—")}</b><br>செயலாளர்: <b>${esc(t.members[1].name||"—")}</b></div></article>`;}).join("");
   document.querySelectorAll("[data-open]").forEach(el=>el.onclick=()=>renderDetail(el.dataset.open));
 }
-function memberHtml(m,i){
-  if(!m||!m.name)return `<div class="member"><b class="pos">${i+1}. ${POSITIONS[i]}</b> — <span class="sub">காலி</span></div>`;
+function memberHtml(m,i,positions=POSITIONS){
+  if(!m||!m.name)return `<div class="member"><b class="pos">${i+1}. ${positions[i]}</b> — <span class="sub">காலி</span></div>`;
   const mob=String(m.mobile||"").replace(/\D/g,"");
-  return `<div class="member"><b class="pos">${i+1}. ${POSITIONS[i]}</b><br><b>${esc(m.name)}</b>
+  return `<div class="member"><b class="pos">${i+1}. ${positions[i]}</b><br><b>${esc(m.name)}</b>
     ${m.age?" · வயது "+esc(m.age):""}${m.gender?" · "+esc(m.gender):""}${m.occupation?" · "+esc(m.occupation):""}
     ${m.blood_group?"<br>இரத்தப் பிரிவு: "+esc(m.blood_group):""}${m.voter_id?"<br>Voter ID: "+esc(m.voter_id):""}${m.aadhaar?"<br>Aadhaar: "+esc(m.aadhaar):""}${m.note?"<br><span class=sub>"+esc(m.note)+"</span>":""}
     ${mob?`<div class="actions"><a class="btn ghost sm" href="tel:+91${mob}">📞 அழை</a>
@@ -185,9 +247,9 @@ function renderDetail(id){
   const del=$("#d-del");if(del)del.onclick=async()=>{if(!confirm("இந்த கிளையை நீக்கவா?"))return;
     try{await deleteBranch(b.id);renderList();show("list");}catch(e){$("#d-msg").textContent=e.message;}};
 }
-function memberFields(m,i){
+function memberFields(m,i,positions=POSITIONS){
   m=m||{};const f=(k,label,type="text")=>`<label>${label}<input data-m="${i}" data-k="${k}" type="${type}" value="${esc(m[k]||"")}"></label>`;
-  return `<fieldset><legend>${i+1}. ${POSITIONS[i]}</legend><div class="cols">
+  return `<fieldset><legend>${i+1}. ${positions[i]}</legend><div class="cols">
     ${f("name","பெயர்")}${f("mobile","Mobile","tel")}${f("age","வயது","number")}
     <label>பாலினம்<select data-m="${i}" data-k="gender"><option value="">—</option>
       ${["ஆண்","பெண்","மற்றவை"].map(g=>`<option ${m.gender===g?"selected":""}>${g}</option>`).join("")}</select></label>
@@ -223,6 +285,103 @@ function renderForm(b,reconduct){
     b.district=$("#f-district").value;/* branch_no automated in saveBranch, never typed */
     b.area_committee=$("#f-area").value.trim();b.branch_name=$("#f-name").value.trim();
     try{await saveBranch(b);renderList();show("list");}catch(err){$("#f-msg").textContent=err.message;}};
+}
+/* ---------- committee views ---------- */
+const filledCount=c=>(c.members||[]).filter(m=>m&&m.name).length;
+function setActiveTab(tab){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
+function renderCommitteeList(type){
+  const cfgC=COMMITTEES[type];setActiveTab(type);
+  $("#view-committee-list").innerHTML=`
+   <div class="row between"><h1>${cfgC.title}</h1>
+   ${canCreateCommittee()?`<button class="btn primary" id="c-add">+ புதிய ${cfgC.short}</button>`:""}</div>
+   <p class="sub">${cfgC.positions.length} பொறுப்புகள் · ${me.role==="admin"?"Admin: முழு திருத்தம் + நீக்கம்":canCreateCommittee()?"உங்கள் மாவட்டத்தை நிரப்பி திருத்தலாம்":"பார்க்க மட்டும் (view only)"}</p>
+   <div class="toolbar card neo">
+     <input id="cq" type="search" placeholder="தேடுக: குழு பெயர் / மாவட்டம் / பெயர் / mobile">
+     ${canViewAll()?`<select id="c-district-filter"><option value="">எல்லா மாவட்டங்களும்</option>${DISTRICTS.map(d=>`<option>${d[0]}</option>`).join("")}</select>`:""}
+     <button class="btn ghost" id="c-csv">CSV download</button>
+   </div>
+   ${committeeErr[type]?`<p class="err">${esc(committeeErr[type])}</p>`:""}
+   <p class="sub" id="c-count"></p><div id="c-list" class="grid"></div>
+   <p class="empty" id="c-empty" hidden></p>`;
+  show("committee-list");
+  const draw=()=>{
+    const q=$("#cq").value.trim().toLowerCase();
+    const df=canViewAll()?$("#c-district-filter").value:"";
+    const list=committees[type].filter(c=>(!df||c.district===df)&&(!q||JSON.stringify(c).toLowerCase().includes(q)));
+    $("#c-count").textContent=list.length+" "+cfgC.short+" பதிவுகள்";
+    $("#c-empty").hidden=list.length>0;
+    $("#c-empty").textContent=canCreateCommittee()?"பதிவுகள் இல்லை. \"+ புதிய "+cfgC.short+"\" அழுத்தி சேர்க்கவும்.":"பதிவுகள் இல்லை.";
+    $("#c-list").innerHTML=list.map(c=>`<article class="card neo branch" data-copen="${esc(c.id)}">
+      <span class="chip">${esc(c.district)}</span> <span class="chip">${filledCount(c)}/${cfgC.positions.length} நிரப்பப்பட்டது</span>
+      <h3>${esc(c.committee_name)}</h3>
+      <div class="sub">${c.formed_date?"அமைத்த நாள்: "+esc(c.formed_date)+"<br>":""}</div>
+      <div>தலைவர்: <b>${esc((c.members[0]||{}).name||"—")}</b><br>செயலாளர்: <b>${esc((c.members[1]||{}).name||"—")}</b></div></article>`).join("");
+    document.querySelectorAll("[data-copen]").forEach(el=>el.onclick=()=>renderCommitteeDetail(type,el.dataset.copen));
+  };
+  $("#cq").oninput=draw;
+  if(canViewAll())$("#c-district-filter").onchange=draw;
+  $("#c-csv").onclick=()=>downloadCommitteeCsv(type);
+  const add=$("#c-add");if(add)add.onclick=()=>renderCommitteeForm(type,null);
+  draw();
+}
+function renderCommitteeDetail(type,id){
+  const cfgC=COMMITTEES[type];
+  const c=committees[type].find(x=>String(x.id)===String(id));if(!c)return;
+  $("#view-committee-detail").innerHTML=`<button class="btn ghost" id="c-back">← ${cfgC.title}</button>
+   <div class="card glass" style="margin-top:12px"><span class="chip">${esc(c.district)}</span>
+   <span class="chip">${filledCount(c)}/${cfgC.positions.length} நிரப்பப்பட்டது</span>
+   <h1>${esc(c.committee_name)}</h1>
+   ${c.formed_date?`<p class="sub">அமைத்த நாள்: ${esc(c.formed_date)}</p>`:""}
+   ${cfgC.positions.map((_,i)=>memberHtml((c.members||[])[i],i,cfgC.positions)).join("")}
+   <div class="actions">
+     ${canEditCommittee(c.district)?'<button class="btn primary" id="c-edit">திருத்து</button>':""}
+     <button class="btn ghost" id="c-copy">விவரம் copy</button>
+     ${me.role==="admin"?'<button class="btn danger" id="c-del">நீக்கு (Admin)</button>':""}
+   </div><p class="err" id="c-msg"></p></div>`;
+  show("committee-detail");
+  $("#c-back").onclick=()=>renderCommitteeList(type);
+  const ed=$("#c-edit");if(ed)ed.onclick=()=>renderCommitteeForm(type,c);
+  $("#c-copy").onclick=async()=>{const txt=`${c.committee_name} (${c.district})\n`+
+    cfgC.positions.map((p,i)=>{const m=(c.members||[])[i];return m&&m.name?`${i+1}. ${p}: ${m.name} ${m.mobile||""}`:"";}).filter(Boolean).join("\n");
+    try{await navigator.clipboard.writeText(txt);$("#c-msg").textContent="Copy ஆனது ✓";}catch(e){$("#c-msg").textContent=txt;}};
+  const del=$("#c-del");if(del)del.onclick=async()=>{if(!confirm("இந்த பதிவை நீக்கவா?"))return;
+    try{await deleteCommittee(type,c.id);renderCommitteeList(type);}catch(e){$("#c-msg").textContent=e.message;}};
+}
+function renderCommitteeForm(type,existing){
+  const cfgC=COMMITTEES[type];
+  if(existing&&!canEditCommittee(existing.district))return;
+  if(!existing&&!canCreateCommittee())return;
+  const isNew=!existing;
+  const c=existing?JSON.parse(JSON.stringify(existing))
+    :{id:"new"+Date.now(),district:me.district||DISTRICTS[0][0],committee_name:"",formed_date:new Date().toISOString().slice(0,10),members:[]};
+  if(isNew&&type==="district")c.committee_name=c.district+" மாவட்டக் குழு";
+  $("#view-committee-form").innerHTML=`<button class="btn ghost" id="c-back">← பின்</button>
+   <form id="committee-form" class="card glass" style="margin-top:12px">
+   <h1>${isNew?"புதிய "+cfgC.title:cfgC.short+" திருத்து"}</h1>
+   <div class="cols">
+   <label>மாவட்டம்<select id="cf-district" ${me.role==="admin"?"":"disabled"}>
+     ${DISTRICTS.map(d=>`<option ${d[0]===c.district?"selected":""}>${d[0]}</option>`).join("")}</select></label>
+   <label>${cfgC.nameLabel}<input id="cf-name" required value="${esc(c.committee_name)}"></label>
+   <label>அமைத்த நாள்<input id="cf-date" type="date" value="${esc(c.formed_date||"")}"></label></div>
+   ${cfgC.positions.map((_,i)=>memberFields((c.members||[])[i],i,cfgC.positions)).join("")}
+   <button class="btn primary big" type="submit">சேமி</button><p class="err" id="cf-msg"></p></form>`;
+  show("committee-form");
+  $("#c-back").onclick=()=>existing?renderCommitteeDetail(type,c.id):renderCommitteeList(type);
+  if(isNew&&type==="district")$("#cf-district").onchange=()=>{$("#cf-name").value=$("#cf-district").value+" மாவட்டக் குழு";};
+  $("#committee-form").onsubmit=async e=>{e.preventDefault();
+    c.members=cfgC.positions.map((position,i)=>{const o={position};
+      document.querySelectorAll(`[data-m="${i}"]`).forEach(inp=>o[inp.dataset.k]=inp.value.trim());return o;});
+    c.district=$("#cf-district").value;c.committee_name=$("#cf-name").value.trim();c.formed_date=$("#cf-date").value;
+    try{await saveCommittee(type,c);renderCommitteeList(type);}catch(err){$("#cf-msg").textContent=err.message;}};
+}
+function downloadCommitteeCsv(type){
+  const cfgC=COMMITTEES[type];
+  const rows=[["district","committee_name","formed_date","position","name","mobile","age","gender","occupation","voter_id","aadhaar","blood_group","note"]];
+  committees[type].forEach(c=>cfgC.positions.forEach((p,i)=>{const m=(c.members||[])[i];
+    if(m&&m.name)rows.push([c.district,c.committee_name,c.formed_date||"",p,m.name,m.mobile,m.age,m.gender,m.occupation,m.voter_id||"",m.aadhaar||"",m.blood_group||"",m.note]);}));
+  const csv="\ufeff"+rows.map(r=>r.map(x=>`"${String(x??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="dyfi-"+COMMITTEES[type].collection+".csv";a.click();URL.revokeObjectURL(a.href);
 }
 async function renderUsers(){
   await loadUsers();
@@ -285,12 +444,15 @@ function downloadCsv(){
 /* ---------- wire ---------- */
 $("#demo-banner").hidden=!DEMO;
 $("#btn-login").onclick=async()=>{try{await login($("#login-user").value.trim(),$("#login-pass").value);
-  await loadBranches();
+  await loadBranches();await loadCommittees("district");await loadCommittees("intermediate");setActiveTab("branches");
   const df=$("#district-filter");
   if(canViewAll()){df.hidden=false;df.innerHTML='<option value="">எல்லா மாவட்டங்களும்</option>'+DISTRICTS.map(d=>`<option>${d[0]}</option>`).join("");}
   renderList();show("list");}catch(e){$("#login-err").textContent=e.message;}};
 $("#login-pass").addEventListener("keydown",e=>{if(e.key==="Enter")$("#btn-login").click();});
-$("#btn-logout").onclick=async()=>{if(!DEMO)await auth.signOut();me=null;branches=[];show("login");};
+$("#btn-logout").onclick=async()=>{if(!DEMO)await auth.signOut();me=null;branches=[];committees={district:[],intermediate:[]};show("login");};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
+  if(b.dataset.tab==="branches"){setActiveTab("branches");renderList();show("list");}
+  else renderCommitteeList(b.dataset.tab);});
 $("#q").oninput=renderList;$("#district-filter").onchange=renderList;
 $("#btn-add").onclick=()=>renderForm(null,false);
 $("#btn-csv").onclick=downloadCsv;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DYFI கிளை பதிவு</title>
+<title>DYFI பதிவு — கிளை · மாவட்டக் குழு · இடைக்கமிட்டி</title>
 <meta name="description" content="DYFI தமிழ்நாடு கிளை பதிவு — 41 மாவட்டங்கள்">
 <meta name="theme-color" content="#c8102e">
 <link rel="stylesheet" href="app.css">
@@ -11,7 +11,7 @@
 <body>
 <div class="bg" aria-hidden="true"></div>
 <header class="top glass">
-  <div class="brand"><span class="star">★</span><div><b>DYFI கிளை பதிவு</b><small>இந்திய ஜனநாயக வாலிபர் சங்கம் · தமிழ்நாடு</small></div></div>
+  <div class="brand"><span class="star">★</span><div><b>DYFI பதிவு</b><small>இந்திய ஜனநாயக வாலிபர் சங்கம் · தமிழ்நாடு</small></div></div>
   <div id="userbox" class="userbox" hidden>
     <span id="who"></span>
     <button class="btn ghost sm" id="btn-users" hidden>பயனர்கள்</button>
@@ -20,7 +20,13 @@
   </div>
 </header>
 <main class="wrap">
-  <div id="demo-banner" class="banner" hidden>⚠️ DEMO mode — சோதனை தரவு மட்டும் (இந்த phone/browser-ல் மட்டும் save ஆகும்). Demo login: <b>admin / </b> · <b>south-chennai-secretary / </b> · <b>madurai-city-president / </b> · <b>state-leader-1 / </b> · <b>state-committee-1 / </b></div>
+  <div id="demo-banner" class="banner" hidden>⚠️ DEMO mode — சோதனை தரவு மட்டும் (இந்த phone/browser-ல் மட்டும் save ஆகும்). Demo login: <b>admin / admin123</b> · <b>south-chennai-secretary / demo123</b> · <b>madurai-city-president / demo123</b> · <b>state-leader-1 / demo123</b> · <b>state-committee-1 / demo123</b></div>
+
+  <nav id="tabs" class="tabs" hidden>
+    <button class="btn tab active" data-tab="branches">கிளைகள்</button>
+    <button class="btn tab" data-tab="district">மாவட்டக் குழு பதிவு</button>
+    <button class="btn tab" data-tab="intermediate">இடைக்கமிட்டி பதிவு</button>
+  </nav>
 
   <section id="view-login" class="card glass login">
     <h1>உள்நுழைக</h1>
@@ -43,6 +49,9 @@
     <p class="empty" id="empty" hidden>கிளைகள் இல்லை. "+ புதிய கிளை" அழுத்தி சேர்க்கவும்.</p>
   </section>
 
+  <section id="view-committee-list" hidden></section>
+  <section id="view-committee-detail" hidden></section>
+  <section id="view-committee-form" hidden></section>
   <section id="view-detail" hidden></section>
   <section id="view-form" hidden></section>
   <section id="view-users" hidden></section>
