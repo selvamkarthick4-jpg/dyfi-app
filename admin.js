@@ -7,7 +7,7 @@ const cfg=(window.DYFI_CONFIG||{}).FIREBASE_CONFIG||{};
 const DEMO=!(cfg.apiKey&&window.firebase);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const LABELS={news:"செய்தி",press:"பத்திரிகை அறிக்கை",event:"நிகழ்ச்சி",campaign:"இயக்கம்"};
+const LABELS={news:"செய்தி",press:"பத்திரிகை அறிக்கை",event:"நிகழ்ச்சி",campaign:"இயக்கம்",video:"காணொளி"};
 let me=null,posts=[],editingId=null,db=null,auth=null,storage=null,uploading=false;
 const store=(()=>{try{localStorage.setItem("__t","1");localStorage.removeItem("__t");return localStorage}catch(e){const m={};return{getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v)}}}})();
 
@@ -16,8 +16,8 @@ else{firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();st
 
 async function login(username,password){
   if(DEMO){
-    const ok=(username==="admin"&&password==="")||(username==="state-leader-1"&&password==="");
-    if(!ok)throw new Error("Demo: admin/ illa state-leader-1/ use pannunga");
+    const ok=(username==="admin"&&password==="admin123")||(username==="state-leader-1"&&password==="demo123");
+    if(!ok)throw new Error("Demo: admin/admin123 illa state-leader-1/demo123 use pannunga");
     me={username,role:username==="admin"?"admin":"state-leader"};return;
   }
   const email=username.includes("@")?username:username+"@app.dyfitamilnadu.org";
@@ -86,7 +86,7 @@ function startEdit(id){
   const p=posts.find(x=>x.id===id);if(!p)return;
   editingId=id;
   $("#f-title").value=p.title||"";$("#f-body").value=p.body||"";
-  $("#f-category").value=p.category||"news";$("#f-date").value=p.date||"";
+  $("#f-category").value=p.category||"news";var fv=$("#f-video");if(fv)fv.value=p.video_url||"";$("#f-date").value=p.date||"";
   $("#f-image").value=p.image_url||"";showPreview(p.image_url||"");$("#f-published").checked=!!p.published;
   $("#form-title").textContent="Post திருத்து";$("#btn-save").textContent="Save pannu";
   window.scrollTo({top:0,behavior:"smooth"});
@@ -129,7 +129,7 @@ $("#post-form").onsubmit=async(ev)=>{
   const data={
     title:$("#f-title").value.trim(),
     body:$("#f-body").value.trim(),
-    category:$("#f-category").value,
+    category:$("#f-category").value,video_url:(($("#f-video")||{}).value||"").trim(),
     date:$("#f-date").value,
     image_url:$("#f-image").value.trim(),
     published:$("#f-published").checked

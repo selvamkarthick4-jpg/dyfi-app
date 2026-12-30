@@ -19,7 +19,7 @@
   </div>
 </header>
 <main class="wrap">
-  <div id="demo-banner" class="banner" hidden>⚠️ DEMO mode — config illa, posts indha browser-la mattum save aagum, website-la varadhu. Demo login: <b>admin / </b> · <b>state-leader-1 / </b></div>
+  <div id="demo-banner" class="banner" hidden>⚠️ DEMO mode — config illa, posts indha browser-la mattum save aagum, website-la varadhu. Demo login: <b>admin / admin123</b> · <b>state-leader-1 / demo123</b></div>
 
   <section id="view-login" class="card glass login">
     <h1>Admin உள்நுழைக</h1>
@@ -40,6 +40,7 @@
           <option value="press">பத்திரிகை அறிக்கை (Press)</option>
           <option value="event">நிகழ்ச்சி (Event)</option>
           <option value="campaign">இயக்கம் (Campaign)</option>
+          <option value="video">காணொளி (Video)</option>
         </select></label>
         <label>நாள்<input id="f-date" type="date"></label>
       </div>
@@ -48,6 +49,7 @@
       <p class="sub" id="upload-msg" role="status"></p>
       <img id="f-preview" alt="" hidden style="max-width:100%;border-radius:14px;margin-bottom:10px">
       <label>illa புகைப்படம் URL (image link)<input id="f-image" type="url" placeholder="https://…/photo.jpg"></label>
+      <label>காணொளி URL (YouTube / Facebook video link — category காணொளி-na)<input id="f-video" type="url" placeholder="https://youtube.com/watch?v=…"></label>
       <label style="display:flex;gap:10px;align-items:center"><input id="f-published" type="checkbox" checked style="width:auto"> Publish pannu (website-la udane theriyum)</label>
       <div class="actions">
         <button class="btn primary" id="btn-save" type="submit">Post podu</button>
