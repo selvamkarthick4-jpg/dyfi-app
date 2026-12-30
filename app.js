@@ -19,7 +19,7 @@ let auth=null,db=null;
 if(!DEMO){firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,branches=[],users=[];
+let me=null,branches=[],users=[],currentTab="district";
 let committees={district:[],intermediate:[]},committeeErr={};
 const ROLE_LABELS={admin:"நிர்வாகி (Admin)",president:"மாவட்ட தலைவர்",secretary:"மாவட்ட செயலாளர்","state-leader":"மாநில தலைவர்","state-committee":"மாநிலக் குழு உறுப்பினர்",other:"மற்றவர்"};
 const roleLabel=r=>ROLE_LABELS[r]||r;
@@ -195,6 +195,7 @@ function show(id){["login","list","detail","form","users","pass","committee-list
   $("#btn-users").hidden=me.role!=="admin";$("#btn-add").hidden=!canEdit();}}
 const cur=b=>b.terms[b.terms.length-1];
 function renderList(){
+  setActiveTab("branches");
   const q=$("#q").value.trim().toLowerCase(),df=$("#district-filter").value;
   let list=branches.filter(b=>(!df||b.district===df)&&(!q||JSON.stringify(b).toLowerCase().includes(q)));
   $("#count").textContent=list.length+" கிளைகள்";
@@ -288,7 +289,8 @@ function renderForm(b,reconduct){
 }
 /* ---------- committee views ---------- */
 const filledCount=c=>(c.members||[]).filter(m=>m&&m.name).length;
-function setActiveTab(tab){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
+function setActiveTab(tab){currentTab=tab;document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
+function goTab(tab){if(tab==="branches"){setActiveTab("branches");renderList();show("list");}else renderCommitteeList(tab);}
 function renderCommitteeList(type){
   const cfgC=COMMITTEES[type];setActiveTab(type);
   $("#view-committee-list").innerHTML=`
@@ -431,7 +433,7 @@ async function renderUsers(){
       renderUsers();
     }catch(e){$("#u-msg").textContent=e.message;}};
 }
-function bindBack(){document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{renderList();show("list");});}
+function bindBack(){document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{const v=b.closest("section")?.id;goTab(v==="view-users"||v==="view-pass"?currentTab:"branches");});}
 function downloadCsv(){
   const rows=[["district","branch_no","area_committee","branch_name","date","position","name","mobile","age","gender","occupation","voter_id","aadhaar","blood_group","note","meeting_dates"]];
   branches.forEach(b=>{const t=cur(b);t.members.forEach((m,i)=>{if(m.name)rows.push(
@@ -444,21 +446,19 @@ function downloadCsv(){
 /* ---------- wire ---------- */
 $("#demo-banner").hidden=!DEMO;
 $("#btn-login").onclick=async()=>{try{await login($("#login-user").value.trim(),$("#login-pass").value);
-  await loadBranches();await loadCommittees("district");await loadCommittees("intermediate");setActiveTab("branches");
+  await loadBranches();await loadCommittees("district");await loadCommittees("intermediate");
   const df=$("#district-filter");
   if(canViewAll()){df.hidden=false;df.innerHTML='<option value="">எல்லா மாவட்டங்களும்</option>'+DISTRICTS.map(d=>`<option>${d[0]}</option>`).join("");}
-  renderList();show("list");}catch(e){$("#login-err").textContent=e.message;}};
+  renderCommitteeList("district");}catch(e){$("#login-err").textContent=e.message;}};
 $("#login-pass").addEventListener("keydown",e=>{if(e.key==="Enter")$("#btn-login").click();});
-$("#btn-logout").onclick=async()=>{if(!DEMO)await auth.signOut();me=null;branches=[];committees={district:[],intermediate:[]};show("login");};
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
-  if(b.dataset.tab==="branches"){setActiveTab("branches");renderList();show("list");}
-  else renderCommitteeList(b.dataset.tab);});
+$("#btn-logout").onclick=async()=>{if(!DEMO)await auth.signOut();me=null;branches=[];committees={district:[],intermediate:[]};setActiveTab("district");show("login");};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
 $("#q").oninput=renderList;$("#district-filter").onchange=renderList;
 $("#btn-add").onclick=()=>renderForm(null,false);
 $("#btn-csv").onclick=downloadCsv;
 $("#btn-users").onclick=renderUsers;
 $("#btn-pass").onclick=()=>show("pass");
-document.querySelector('#view-pass [data-back]').onclick=()=>{renderList();show("list");};
+document.querySelector('#view-pass [data-back]').onclick=()=>goTab(currentTab);
 $("#btn-changepass").onclick=async()=>{const p=$("#new-pass").value;
   if(p.length<6||p!==$("#new-pass2").value){$("#pass-msg").textContent="Password 6+ எழுத்து, இரண்டும் ஒன்றாக இருக்க வேண்டும்";return;}
   try{if(DEMO){const d=demoLoad();d.users.find(u=>u.username===me.username).password=p;demoSave(d);}
